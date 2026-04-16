@@ -1,0 +1,104 @@
+version: "3.8"
+
+services:
+    # 🐘 PostgreSQL
+    postgres-db:
+        image: postgres:15
+        container_name: postgres-db
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: root
+            POSTGRES_DB: orderdb
+            TZ: UTC
+        command: ["postgres", "-c", "timezone=UTC"]
+        ports:
+            - "5432:5432"
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        networks:
+            - my-network
+
+    # 🧰 pgAdmin
+    pgadmin:
+        image: dpage/pgadmin4
+        container_name: pgadmin
+        restart: unless-stopped
+        environment:
+            PGADMIN_DEFAULT_EMAIL: admin@gmail.com
+            PGADMIN_DEFAULT_PASSWORD: admin
+        ports:
+            - "5050:80"
+        depends_on:
+            - postgres-db
+        networks:
+            - my-network
+
+    # 🐬 MySQL (productdb)
+    mysql-db:
+        image: mysql:8
+        container_name: mysql-db
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: root
+            MYSQL_DATABASE: productdb
+            TZ: UTC
+        command: --default-time-zone=UTC
+        ports:
+            - "3306:3306"
+        volumes:
+            - mysqldata:/var/lib/mysql
+        networks:
+            - my-network
+
+    # 🌐 Adminer
+    adminer:
+        image: adminer
+        container_name: adminer
+        restart: unless-stopped
+        ports:
+            - "8081:8080"
+        depends_on:
+            - mysql-db
+        networks:
+            - my-network
+
+    # 🍃 MongoDB (userdb will be created automatically)
+    mongodb:
+        image: mongo:7
+        container_name: mongodb
+        restart: unless-stopped
+        environment:
+            MONGO_INITDB_ROOT_USERNAME: root
+            MONGO_INITDB_ROOT_PASSWORD: root
+        ports:
+            - "27017:27017"
+        volumes:
+            - mongodata:/data/db
+        networks:
+            - my-network
+
+    # 🌐 Mongo Express
+    mongo-express:
+        image: mongo-express
+        container_name: mongo-express
+        restart: unless-stopped
+        environment:
+            ME_CONFIG_MONGODB_SERVER: mongodb
+            ME_CONFIG_MONGODB_ADMINUSERNAME: root
+            ME_CONFIG_MONGODB_ADMINPASSWORD: root
+            ME_CONFIG_BASICAUTH: "false"
+        ports:
+            - "8082:8081"
+        depends_on:
+            - mongodb
+        networks:
+            - my-network
+
+networks:
+    my-network:
+
+volumes:
+    pgdata:
+    mysqldata:
+    mongodata:
