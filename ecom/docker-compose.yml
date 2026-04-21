@@ -68,9 +68,9 @@ services:
         image: mongo:7
         container_name: mongodb
         restart: unless-stopped
-        environment:
-            MONGO_INITDB_ROOT_USERNAME: root
-            MONGO_INITDB_ROOT_PASSWORD: root
+        #environment:
+        #   MONGO_INITDB_ROOT_USERNAME: root
+        #  MONGO_INITDB_ROOT_PASSWORD: root
         ports:
             - "27017:27017"
         volumes:
@@ -92,6 +92,56 @@ services:
             - "8082:8081"
         depends_on:
             - mongodb
+        networks:
+            - my-network
+    #rabitMQ
+    rabbitmq:
+        image: rabbitmq:3-management
+        container_name: rabbitmq
+        ports:
+            - "5672:5672" # app connection
+            - "15672:15672" # UI
+        environment:
+            RABBITMQ_DEFAULT_USER: guest
+            RABBITMQ_DEFAULT_PASS: guest
+        restart: unless-stopped
+        networks:
+            - my-network
+    #zipkin for distributed tracking
+    zipkin:
+        image: openzipkin/zipkin
+        container_name: zipkin
+        ports:
+            - "9411:9411"
+        networks:
+            - my-network
+
+    zookeeper:
+        image: confluentinc/cp-zookeeper:7.6.0
+        container_name: zookeeper
+        ports:
+            - "2181:2181"
+        environment:
+            ZOOKEEPER_CLIENT_PORT: 2181
+            ZOOKEEPER_TICK_TIME: 2000
+        networks:
+            - my-network
+
+    kafka:
+        image: confluentinc/cp-kafka:7.6.0
+        container_name: kafka
+        depends_on:
+            - zookeeper
+        ports:
+            - "9092:9092"
+        environment:
+            KAFKA_BROKER_ID: 1
+            KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+
+            KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+            KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+
+            KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
         networks:
             - my-network
 

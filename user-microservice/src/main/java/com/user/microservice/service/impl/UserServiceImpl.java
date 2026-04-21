@@ -36,12 +36,12 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public UserResponse getUser(Long id) {
+	public UserResponse getUser(String id) {
 		return mapUserToUserResponse(userRepository.findById(id).get());
 	}
 
 	@Override
-	public boolean updateUser(UserRequest userRequest, Long id) {
+	public boolean updateUser(UserRequest userRequest, String id) {
 		return userRepository.findById(id).map(existingUser -> {
 			existingUser.setFirstName(userRequest.getFirstName());
 			existingUser.setLastName(userRequest.getLastName());
@@ -52,7 +52,7 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public void deleteUser(Long id) {
+	public void deleteUser(String id) {
 		userRepository.deleteById(id);
 	}
 

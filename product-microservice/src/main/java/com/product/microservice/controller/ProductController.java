@@ -35,6 +35,12 @@ public class ProductController {
 		return new ResponseEntity<List<ProductResponse>>(productResponse, HttpStatus.OK);
 	}
 
+	@GetMapping("/{id}")
+	ResponseEntity<ProductResponse> getProductById(@PathVariable Long id) {
+		ProductResponse productResponse = productService.getProductById(id);
+		return new ResponseEntity<ProductResponse>(productResponse, HttpStatus.OK);
+	}
+
 	@PostMapping()
 	ResponseEntity<String> createProduct(@RequestBody ProductRequest product) {
 		ProductResponse productResponse = productService.createProduct(product);

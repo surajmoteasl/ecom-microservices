@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Document(collection  = "user_table")
 public class User {
 	@Id
-	private Long id;
+	private String id;
 	private String firstName;
 	private String lastName;
 	private String email;

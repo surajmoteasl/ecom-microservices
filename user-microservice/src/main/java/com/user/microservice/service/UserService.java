@@ -11,9 +11,9 @@ public interface UserService {
 
 	public UserResponse createUser(UserRequest user);
 
-	public UserResponse getUser(Long id);
+	public UserResponse getUser(String id);
 
-	public boolean updateUser(UserRequest user, Long id);
+	public boolean updateUser(UserRequest user, String id);
 
-	public void deleteUser(Long id);
+	public void deleteUser(String id);
 }

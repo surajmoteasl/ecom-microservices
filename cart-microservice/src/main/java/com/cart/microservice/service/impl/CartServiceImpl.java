@@ -2,15 +2,20 @@ package com.cart.microservice.service.impl;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
+import com.cart.microservice.client.ProductServiceClient;
+import com.cart.microservice.client.UserServiceClient;
 import com.cart.microservice.dto.CartItemRequest;
+import com.cart.microservice.dto.ProductResponse;
+import com.cart.microservice.dto.UserResponse;
 import com.cart.microservice.entity.CartItem;
 import com.cart.microservice.repository.CartItomRepository;
 import com.cart.microservice.service.CartService;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import jakarta.transaction.Transactional;
 
 @Service
@@ -18,14 +23,45 @@ import jakarta.transaction.Transactional;
 public class CartServiceImpl implements CartService {
 
 	private final CartItomRepository cartItomRepository;
+	private final ProductServiceClient productServiceClient;
+	private final UserServiceClient userServiceClient;
+	int attemptCount = 0;
 
-	public CartServiceImpl(CartItomRepository cartItomRepository) {
+	public CartServiceImpl(CartItomRepository cartItomRepository, ProductServiceClient productServiceClient,
+			UserServiceClient userServiceClient) {
 		super();
 		this.cartItomRepository = cartItomRepository;
+		this.productServiceClient = productServiceClient;
+		this.userServiceClient = userServiceClient;
 	}
 
 	@Override
+//	just uncomment and it will work we are commenting because to try retry pattern 
+	@CircuitBreaker(name = "userMicroService", fallbackMethod = "addToCartFallBack")
+	// @Retry(name = "userMicroServiceRetry", fallbackMethod = "addToCartFallBack")
 	public boolean addToCart(String userId, CartItemRequest cartItemRequest) {
+
+		System.out.println("Attempt Count " + ++attemptCount);
+
+		ProductResponse productResponse = productServiceClient.getProductById(cartItemRequest.getProductId());
+		System.out.println("product response " + productResponse);
+		if (productResponse == null) {
+			return false;
+		}
+		if (productResponse.getStockQantity() < cartItemRequest.getQuantity()) {
+			return false;
+		}
+		UserResponse userResponse = null;
+		try {
+		    userResponse = userServiceClient.getUserById(userId);
+		} catch (RestClientException e) {
+		    System.out.println("User service call failed: " + e.getMessage());
+		    return false;
+		}
+		System.out.println("user response " + userResponse);
+		if (userResponse == null) {
+			return false;
+		}
 		CartItem existingCartItem = cartItomRepository.findByUserIdAndProductId(userId,
 				String.valueOf(cartItemRequest.getProductId()));
 		if (existingCartItem != null) {
@@ -59,5 +95,10 @@ public class CartServiceImpl implements CartService {
 	public void clearCart(String userId) {
 		// TODO Auto-generated method stub
 
+	}
+
+	public boolean addToCartFallBack(String userId, CartItemRequest cartItemRequest, Exception exception) {
+		System.out.println("Fall Back Called " + userId + " " + cartItemRequest);
+		return false;
 	}
 }

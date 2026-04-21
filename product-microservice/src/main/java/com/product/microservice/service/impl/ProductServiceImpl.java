@@ -72,4 +72,9 @@ public class ProductServiceImpl implements ProductService {
 		productRepository.deleteById(id);
 	}
 
+	@Override
+	public ProductResponse getProductById(Long productId) {
+		return mapProductToProductResponse(productRepository.findById(productId).get());
+	}
+
 }

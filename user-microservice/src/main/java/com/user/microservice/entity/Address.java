@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @Document(collection  = "address_table")
 public class Address {
 	@Id
-	private Long id;
+	private String id;
 	private String street;
 	private String city;
 	private String state;
